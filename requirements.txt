@@ -1,0 +1,28 @@
+
+# LLM and Agent Frameworks
+langgraph
+langchain
+langchain-openai
+langchain-ollama
+
+# Data Validation
+pydantic
+
+# Model Context Protocol
+mcp
+
+# CLI and Terminal Interface
+typer
+rich
+
+# Environment Configuration
+python-dotenv
+
+# Automated Testing
+pytest
+pytest-asyncio
+pytest-cov
+
+# Static Analysis and Security
+ruff
+bandit
