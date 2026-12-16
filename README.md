@@ -6,7 +6,9 @@
 
 AI Code Reviewer — разрабатываемый инструмент для проверки Python-репозиториев с помощью детерминированных проверок и ограниченных по ресурсам ИИ-агентов.
 
-**Текущее состояние:** завершены этапы 00–01. Настроены пакет, тесты и линтер; работает сканер локального Git-репозитория только для чтения. Рабочий процесс LangGraph, агенты, MCP и CLI пока не реализованы. Фактический прогресс указан в [docs/progress.md](docs/progress.md).
+**Текущее состояние:** завершены этапы 00–02. Настроены пакет, тесты и линтер; работают сканер локального Git-репозитория только для чтения и модели данных на Pydantic. Рабочий процесс LangGraph, агенты, MCP и CLI пока не реализованы. Фактический прогресс указан в [docs/progress.md](docs/progress.md).
+
+Модели задают контракты репозитория, исходного файла, расположения замечания, результата инструмента и тестов, настроек ревью и отчёта. Критичность, уверенность и статус верификации хранятся отдельно. Публичный экспорт отчёта пока не реализован; до него потребуется удалять секреты из доказательств и ошибок.
 
 ### Сканер репозитория
 
@@ -32,7 +34,9 @@ python3.12 -m venv .venv
 
 AI Code Reviewer is a work-in-progress tool for reviewing Python repositories with deterministic checks and resource-bounded AI agents.
 
-**Current status:** stages 00–01 are complete. Package, test, and lint configuration are in place, and the read-only local Git repository scanner works. The LangGraph workflow, agents, MCP integration, and CLI are not implemented yet. See [docs/progress.md](docs/progress.md) for actual progress.
+**Current status:** stages 00–02 are complete. Package, test, and lint configuration are in place, and the read-only local Git repository scanner and Pydantic data models work. The LangGraph workflow, agents, MCP integration, and CLI are not implemented yet. See [docs/progress.md](docs/progress.md) for actual progress.
+
+The models define contracts for repository metadata, source files, finding locations, tool and test results, review settings, and reports. Severity, confidence, and verification status remain separate. Public report export is not implemented yet; evidence and errors will require secret redaction before export.
 
 ### Repository scanner
 

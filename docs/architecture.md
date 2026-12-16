@@ -10,7 +10,9 @@ flowchart LR
 
 The scanner owns path validation and data limits. Tool adapters return structured results. Reviewers produce candidate findings. Verification checks file locations and evidence before the report distinguishes verified findings from unconfirmed hypotheses. A shared review state carries errors and limits. Network transmission and execution of reviewed code require explicit authorization.
 
-Stage 01 uses a small immutable snapshot for file metadata. The scanner walks directories without following symlinks, asks Git whether paths are ignored, and validates every requested read again. It rejects over-limit repositories rather than silently truncating the inventory. Domain models for cross-component data remain a Stage 02 task.
+Stage 01 uses a small immutable snapshot for file metadata. The scanner walks directories without following symlinks, asks Git whether paths are ignored, and validates every requested read again. It rejects over-limit repositories rather than silently truncating the inventory.
+
+Stage 02 defines immutable Pydantic contracts at component boundaries. The scanner's dataclasses remain local implementation details; later workflow code will convert them to `RepositoryInfo` and `SourceFile`. `Finding` keeps severity, confidence, and verification status independent. `ReviewReport` rejects a completed status when execution errors or failed tools are present. Models validate structure and invariants; report redaction belongs to the later reporting boundary.
 
 Keep Pydantic models at component boundaries. Use sequential graph nodes initially; add parallel reducers only when needed. The report must accurately represent partial failures.
 
