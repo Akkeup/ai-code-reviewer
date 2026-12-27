@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -177,20 +178,14 @@ class RepositoryScanner:
                         size = entry.stat(follow_symlinks=False).st_size
                         if size > self.limits.max_file_bytes:
                             continue
-                        try:
-                            descriptor = os.open(
-                                entry.path, os.O_RDONLY | os.O_NOFOLLOW
-                            )
-                            with os.fdopen(descriptor, "rb") as stream:
-                                data = stream.read(self.limits.max_file_bytes + 1)
-                        except OSError as exc:
-                            raise ScanError("Cannot inspect repository file") from exc
+                        data = self._read_bytes(Path(entry.path))
                         if len(data) > self.limits.max_file_bytes or b"\x00" in data:
                             continue
                         try:
                             data.decode("utf-8")
                         except UnicodeDecodeError:
                             continue
+                        size = len(data)
                         total_bytes += size
                         if total_bytes > self.limits.max_total_bytes:
                             raise ScanError("Repository byte limit exceeded")
@@ -234,26 +229,40 @@ class RepositoryScanner:
             return "config"
         return None
 
-    def read_lines(self, path: str | Path, start: int, end: int) -> str:
-        """Read an inclusive line range from an eligible, bounded UTF-8 file."""
-        if start < 1 or end < start or end - start + 1 > self.limits.max_read_lines:
-            raise ScanError("Invalid or oversized line range")
+    def _read_bytes(self, candidate: Path) -> bytes:
+        try:
+            descriptor = os.open(candidate, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(descriptor, "rb") as stream:
+                if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                    raise ScanError("Expected a regular file")
+                return stream.read(self.limits.max_file_bytes + 1)
+        except OSError as exc:
+            raise ScanError("Cannot read source file") from exc
+
+    def _read_text(self, path: str | Path) -> str:
         relative = Path(path)
         candidate = self._eligible_path(relative)
         if self._kind(relative) is None:
             raise ScanError("Unsupported file type")
-        try:
-            descriptor = os.open(candidate, os.O_RDONLY | os.O_NOFOLLOW)
-            with os.fdopen(descriptor, "rb") as stream:
-                data = stream.read(self.limits.max_file_bytes + 1)
-        except OSError as exc:
-            raise ScanError("Cannot read source file") from exc
+        data = self._read_bytes(candidate)
         if len(data) > self.limits.max_file_bytes or b"\x00" in data:
             raise ScanError("File is too large or binary")
         try:
-            lines = data.decode("utf-8").splitlines()
+            return data.decode("utf-8")
         except UnicodeDecodeError as exc:
             raise ScanError("File is not UTF-8") from exc
+
+    def read_python(self, path: str) -> str:
+        """Read a complete size-bounded Python input for local static analysis."""
+        if Path(path).suffix != ".py":
+            raise ScanError("Expected Python source")
+        return self._read_text(path)
+
+    def read_lines(self, path: str | Path, start: int, end: int) -> str:
+        """Read an inclusive line range from an eligible, bounded UTF-8 file."""
+        if start < 1 or end < start or end - start + 1 > self.limits.max_read_lines:
+            raise ScanError("Invalid or oversized line range")
+        lines = self._read_text(path).splitlines()
         if end > len(lines):
             raise ScanError("Line range exceeds file length")
         return "\n".join(lines[start - 1 : end])
